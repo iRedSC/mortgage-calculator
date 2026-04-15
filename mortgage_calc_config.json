@@ -1,0 +1,53 @@
+{
+  "principal": 252000.0,
+  "annual_rate_pct": 6.4,
+  "term_years": 30,
+  "max_housing_dti_pct": 50.0,
+  "property_tax_yearly": 3000.0,
+  "insurance_yearly": 1200.0,
+  "apply_extra_payments": true,
+  "extra_rules": [
+    {
+      "start": 1,
+      "end": null,
+      "amount": 1000.0
+    },
+    {
+      "start": 3,
+      "end": null,
+      "amount": 500.0
+    }
+  ],
+  "extra_payment_profiles": {
+    "Default": {
+      "rules": [
+        {
+          "start": 1,
+          "end": null,
+          "amount": 1000.0
+        },
+        {
+          "start": 3,
+          "end": null,
+          "amount": 500.0
+        }
+      ],
+      "apply_extras": true
+    },
+    "1k only": {
+      "rules": [
+        {
+          "start": 1,
+          "end": null,
+          "amount": 1000.0
+        }
+      ],
+      "apply_extras": true
+    }
+  },
+  "extra_profile_order": [
+    "Default",
+    "1k only"
+  ],
+  "active_extra_profile": "Default"
+}
