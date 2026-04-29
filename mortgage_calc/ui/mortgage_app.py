@@ -44,12 +44,21 @@ class MortgageApp(tk.Tk):
         self.geometry("1100x860")
 
         self._principal = tk.StringVar(value="300000")
+        self._down_payment = tk.StringVar(value="0")
         self._rate = tk.StringVar(value="6.5")
         self._term_years = tk.StringVar(value="30")
         self._max_dti_pct = tk.StringVar(value="28")
         self._property_tax_yearly = tk.StringVar(value="0")
         self._insurance_yearly = tk.StringVar(value="0")
         self._apply_extras = tk.BooleanVar(value=True)
+
+        self._loan_profile_order: list[str] = [DEFAULT_PROFILE_NAME]
+        self._loan_profiles: dict[str, dict[str, Any]] = {
+            DEFAULT_PROFILE_NAME: {"principal": 300000.0, "down_payment": 0.0},
+        }
+        self._active_loan_profile_name = DEFAULT_PROFILE_NAME
+        self._loan_profile_var = tk.StringVar(value=DEFAULT_PROFILE_NAME)
+        self._suppress_loan_profile_cb = False
 
         self._profile_order: list[str] = [DEFAULT_PROFILE_NAME]
         self._extra_profiles: dict[str, dict[str, Any]] = {
@@ -76,20 +85,45 @@ class MortgageApp(tk.Tk):
         loan = ttk.LabelFrame(top_row, text="Loan", padding=8)
         loan.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 4))
 
-        ttk.Label(loan, text="Principal ($)").grid(row=0, column=0, sticky=tk.W, padx=(0, 8))
-        ttk.Entry(loan, textvariable=self._principal, width=14).grid(row=0, column=1, sticky=tk.W)
-        ttk.Label(loan, text="Annual rate (%)").grid(row=1, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
-        ttk.Entry(loan, textvariable=self._rate, width=14).grid(row=1, column=1, sticky=tk.W, pady=(4, 0))
-        ttk.Label(loan, text="Term (years)").grid(row=2, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
-        ttk.Entry(loan, textvariable=self._term_years, width=14).grid(row=2, column=1, sticky=tk.W, pady=(4, 0))
-        ttk.Label(loan, text="Max housing / take-home (%)").grid(
-            row=3, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0)
+        self._loan_prof_row = ttk.Frame(loan)
+        self._loan_prof_row.grid(row=0, column=0, columnspan=2, sticky=tk.EW, pady=(0, 6))
+        ttk.Label(self._loan_prof_row, text="Loan profile").pack(side=tk.LEFT)
+        self._loan_profile_combo = ttk.Combobox(
+            self._loan_prof_row,
+            textvariable=self._loan_profile_var,
+            state="readonly",
+            width=18,
         )
-        ttk.Entry(loan, textvariable=self._max_dti_pct, width=14).grid(row=3, column=1, sticky=tk.W, pady=(4, 0))
-        ttk.Label(loan, text="Property tax ($/yr)").grid(row=4, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
-        ttk.Entry(loan, textvariable=self._property_tax_yearly, width=14).grid(row=4, column=1, sticky=tk.W, pady=(4, 0))
-        ttk.Label(loan, text="Insurance ($/yr)").grid(row=5, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
-        ttk.Entry(loan, textvariable=self._insurance_yearly, width=14).grid(row=5, column=1, sticky=tk.W, pady=(4, 0))
+        self._loan_profile_combo.pack(side=tk.LEFT, padx=(6, 8))
+        self._loan_profile_combo.bind("<<ComboboxSelected>>", self._on_loan_profile_selected)
+        ttk.Button(self._loan_prof_row, text="New loan profile…", command=self._new_loan_profile).pack(
+            side=tk.LEFT
+        )
+        self._btn_delete_loan_profile = ttk.Button(
+            self._loan_prof_row, text="Delete loan profile", command=self._delete_loan_profile
+        )
+        self._btn_delete_loan_profile.pack(side=tk.LEFT, padx=(8, 0))
+
+        ttk.Label(loan, text="Principal ($)").grid(row=1, column=0, sticky=tk.W, padx=(0, 8))
+        ttk.Entry(loan, textvariable=self._principal, width=14).grid(row=1, column=1, sticky=tk.W)
+        ttk.Label(loan, text="Down payment ($)").grid(
+            row=2, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0)
+        )
+        ttk.Entry(loan, textvariable=self._down_payment, width=14).grid(
+            row=2, column=1, sticky=tk.W, pady=(4, 0)
+        )
+        ttk.Label(loan, text="Annual rate (%)").grid(row=3, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
+        ttk.Entry(loan, textvariable=self._rate, width=14).grid(row=3, column=1, sticky=tk.W, pady=(4, 0))
+        ttk.Label(loan, text="Term (years)").grid(row=4, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
+        ttk.Entry(loan, textvariable=self._term_years, width=14).grid(row=4, column=1, sticky=tk.W, pady=(4, 0))
+        ttk.Label(loan, text="Max housing / take-home (%)").grid(
+            row=5, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0)
+        )
+        ttk.Entry(loan, textvariable=self._max_dti_pct, width=14).grid(row=5, column=1, sticky=tk.W, pady=(4, 0))
+        ttk.Label(loan, text="Property tax ($/yr)").grid(row=6, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
+        ttk.Entry(loan, textvariable=self._property_tax_yearly, width=14).grid(row=6, column=1, sticky=tk.W, pady=(4, 0))
+        ttk.Label(loan, text="Insurance ($/yr)").grid(row=7, column=0, sticky=tk.W, padx=(0, 8), pady=(4, 0))
+        ttk.Entry(loan, textvariable=self._insurance_yearly, width=14).grid(row=7, column=1, sticky=tk.W, pady=(4, 0))
 
         extra_frame = ttk.LabelFrame(top_row, text="Extra principal (per month, by loan year)", padding=8)
         extra_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(4, 0))
@@ -98,7 +132,7 @@ class MortgageApp(tk.Tk):
         extra_head.pack(fill=tk.X)
 
         self._prof_row = ttk.Frame(extra_head)
-        ttk.Label(self._prof_row, text="Profile").pack(side=tk.LEFT)
+        ttk.Label(self._prof_row, text="Payment profile").pack(side=tk.LEFT)
         self._profile_combo = ttk.Combobox(
             self._prof_row,
             textvariable=self._profile_var,
@@ -244,6 +278,7 @@ class MortgageApp(tk.Tk):
 
         for v in (
             self._principal,
+            self._down_payment,
             self._rate,
             self._term_years,
             self._max_dti_pct,
@@ -255,8 +290,10 @@ class MortgageApp(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.bind("<Configure>", self._on_root_configure)
         self._load()
+        self._sync_loan_profile_combo_from_state()
         self._sync_profile_combo_from_state()
         self._repack_extra_head()
+        self._update_delete_loan_profile_state()
         self._update_delete_profile_state()
         self._refresh_tree()
         self._recalculate()
@@ -276,6 +313,13 @@ class MortgageApp(tk.Tk):
         if p <= 0 or years <= 0:
             return None
         return p, rate_pct / 100.0, years * 12
+
+    def _parse_down_payment(self) -> float:
+        try:
+            v = float(self._down_payment.get().replace(",", "").strip() or 0)
+        except ValueError:
+            return 0.0
+        return max(0.0, v)
 
     def _parse_rule_fields(self) -> dict[str, Any] | None:
         try:
@@ -380,6 +424,40 @@ class MortgageApp(tk.Tk):
         self._rules = copy.deepcopy(ent["rules"])
         self._apply_extras.set(bool(ent.get("apply_extras", True)))
 
+    def _flush_loan_to_profile(self, name: str) -> None:
+        ent = self._loan_profiles.setdefault(
+            name, {"principal": 300000.0, "down_payment": 0.0}
+        )
+        ent["down_payment"] = self._parse_down_payment()
+        try:
+            p = float(self._principal.get().replace(",", "").strip())
+        except ValueError:
+            return
+        if p > 0:
+            ent["principal"] = p
+
+    def _load_loan_from_profile(self, name: str) -> None:
+        ent = self._loan_profiles.get(name) or {"principal": 300000.0, "down_payment": 0.0}
+        try:
+            pr = float(ent["principal"])
+        except (TypeError, ValueError):
+            pr = 300000.0
+        if pr <= 0:
+            pr = 300000.0
+        self._principal.set(str(int(pr)) if pr == int(pr) else str(pr))
+        try:
+            d = float(ent.get("down_payment", 0) or 0)
+        except (TypeError, ValueError):
+            d = 0.0
+        d = max(0.0, d)
+        self._down_payment.set(str(int(d)) if d == int(d) else str(d))
+
+    def _sync_loan_profile_combo_from_state(self) -> None:
+        self._suppress_loan_profile_cb = True
+        self._loan_profile_combo["values"] = self._loan_profile_order
+        self._loan_profile_var.set(self._active_loan_profile_name)
+        self._suppress_loan_profile_cb = False
+
     def _sync_profile_combo_from_state(self) -> None:
         self._suppress_profile_cb = True
         self._profile_combo["values"] = self._profile_order
@@ -400,6 +478,72 @@ class MortgageApp(tk.Tk):
         else:
             self._btn_delete_profile.state(["!disabled"])
 
+    def _update_delete_loan_profile_state(self) -> None:
+        if len(self._loan_profile_order) <= 1:
+            self._btn_delete_loan_profile.state(["disabled"])
+        else:
+            self._btn_delete_loan_profile.state(["!disabled"])
+
+    def _on_loan_profile_selected(self, _event: tk.Event | None = None) -> None:
+        if self._suppress_loan_profile_cb:
+            return
+        new_name = self._loan_profile_var.get()
+        if new_name == self._active_loan_profile_name:
+            return
+        self._flush_rules_to_profile(self._active_profile_name)
+        self._flush_loan_to_profile(self._active_loan_profile_name)
+        self._active_loan_profile_name = new_name
+        self._load_loan_from_profile(new_name)
+        self._update_delete_loan_profile_state()
+        self._recalculate()
+
+    def _new_loan_profile(self) -> None:
+        name = simpledialog.askstring("New loan profile", "Loan profile name:", parent=self)
+        if name is None:
+            return
+        name = name.strip()
+        if not name:
+            return
+        if name in self._loan_profiles:
+            messagebox.showerror("New loan profile", "A loan profile with that name already exists.")
+            return
+        self._flush_rules_to_profile(self._active_profile_name)
+        self._flush_loan_to_profile(self._active_loan_profile_name)
+        try:
+            p = float(self._principal.get().replace(",", "").strip())
+        except ValueError:
+            p = float(self._loan_profiles[self._active_loan_profile_name]["principal"])
+        if p <= 0:
+            p = 300000.0
+        self._loan_profiles[name] = {"principal": p, "down_payment": self._parse_down_payment()}
+        self._loan_profile_order.append(name)
+        self._active_loan_profile_name = name
+        self._load_loan_from_profile(name)
+        self._sync_loan_profile_combo_from_state()
+        self._update_delete_loan_profile_state()
+        self._save()
+        self._recalculate()
+
+    def _delete_loan_profile(self) -> None:
+        if len(self._loan_profile_order) <= 1:
+            return
+        dead = self._active_loan_profile_name
+        if not messagebox.askyesno(
+            "Delete loan profile",
+            f'Delete loan profile "{dead}"? This cannot be undone.',
+            parent=self,
+        ):
+            return
+        self._flush_rules_to_profile(self._active_profile_name)
+        del self._loan_profiles[dead]
+        self._loan_profile_order = [n for n in self._loan_profile_order if n != dead]
+        self._active_loan_profile_name = self._loan_profile_order[0]
+        self._load_loan_from_profile(self._active_loan_profile_name)
+        self._sync_loan_profile_combo_from_state()
+        self._update_delete_loan_profile_state()
+        self._save()
+        self._recalculate()
+
     def _on_profile_selected(self, _event: tk.Event | None = None) -> None:
         if self._suppress_profile_cb:
             return
@@ -407,6 +551,7 @@ class MortgageApp(tk.Tk):
         if new_name == self._active_profile_name:
             return
         self._flush_rules_to_profile(self._active_profile_name)
+        self._flush_loan_to_profile(self._active_loan_profile_name)
         self._active_profile_name = new_name
         self._load_rules_from_profile(new_name)
         self._repack_extra_head()
@@ -415,7 +560,7 @@ class MortgageApp(tk.Tk):
         self._recalculate()
 
     def _new_profile(self) -> None:
-        name = simpledialog.askstring("New profile", "Profile name:", parent=self)
+        name = simpledialog.askstring("New profile", "Payment profile name:", parent=self)
         if name is None:
             return
         name = name.strip()
@@ -425,6 +570,7 @@ class MortgageApp(tk.Tk):
             messagebox.showerror("New profile", "A profile with that name already exists.")
             return
         self._flush_rules_to_profile(self._active_profile_name)
+        self._flush_loan_to_profile(self._active_loan_profile_name)
         self._extra_profiles[name] = {"rules": [], "apply_extras": True}
         self._profile_order.append(name)
         self._active_profile_name = name
@@ -442,10 +588,11 @@ class MortgageApp(tk.Tk):
         dead = self._active_profile_name
         if not messagebox.askyesno(
             "Delete profile",
-            f'Delete profile "{dead}" and its rules? This cannot be undone.',
+            f'Delete payment profile "{dead}" and its rules? This cannot be undone.',
             parent=self,
         ):
             return
+        self._flush_loan_to_profile(self._active_loan_profile_name)
         del self._extra_profiles[dead]
         self._profile_order = [n for n in self._profile_order if n != dead]
         self._active_profile_name = self._profile_order[0]
@@ -598,6 +745,9 @@ class MortgageApp(tk.Tk):
             self._update_chart([], 0.0, 0.0, 0.0, None)
             return
         principal, annual_rate, term_months = parsed
+        down_pay = self._parse_down_payment()
+        purchase_price = principal + down_pay
+        ltv_pct = (principal / purchase_price * 100.0) if purchase_price > 0 else None
         tax_yr, ins_yr = self._parse_tax_insurance_yearly()
         escrow_mo = (tax_yr + ins_yr) / 12.0
         annual_ti = tax_yr + ins_yr
@@ -617,6 +767,18 @@ class MortgageApp(tk.Tk):
             if p0 <= 0:
                 return "—"
             return f"1.00 : {interest / p0:.2f}"
+
+        parts.append(("Purchase & loan\n", "h"))
+        parts.append(("  Purchase price:  ", "lbl"))
+        parts.append((f"${purchase_price:,.2f}\n", "num"))
+        parts.append(("  Down payment:  ", "lbl"))
+        parts.append((f"${down_pay:,.2f}\n", "num"))
+        parts.append(("  Loan amount:  ", "lbl"))
+        parts.append((f"${principal:,.2f}\n", "num"))
+        if ltv_pct is not None:
+            parts.append(("  Loan-to-value (LTV):  ", "lbl"))
+            parts.append((f"{ltv_pct:.2f}%\n", "num"))
+        parts.append(("\n", "lbl"))
 
         parts.append(("Scheduled P&I (principal & interest)\n", "h"))
         parts.append(("  ", "lbl"))
@@ -726,6 +888,11 @@ class MortgageApp(tk.Tk):
                 parts.append(("\n", "lbl"))
                 parts.append(("  Interest saved if applied:  ", "lbl"))
                 parts.append((f"${interest_total - w_i:,.2f}\n", "good"))
+            parts.append(("\n", "lbl"))
+
+        if down_pay > 0:
+            parts.append(("Total cash (down + mortgage P&I through payoff):  ", "lbl"))
+            parts.append((f"${down_pay + principal + interest_total:,.2f}\n", "num"))
             parts.append(("\n", "lbl"))
 
         self._stats_write(parts)
@@ -1025,8 +1192,6 @@ class MortgageApp(tk.Tk):
         data = load_config_file()
         if not data:
             return
-        if "principal" in data:
-            self._principal.set(str(data["principal"]))
         if "annual_rate_pct" in data:
             self._rate.set(str(data["annual_rate_pct"]))
         if "term_years" in data:
@@ -1037,6 +1202,81 @@ class MortgageApp(tk.Tk):
             self._property_tax_yearly.set(str(data["property_tax_yearly"]))
         if "insurance_yearly" in data:
             self._insurance_yearly.set(str(data["insurance_yearly"]))
+
+        raw_loan_profiles = data.get("loan_profiles")
+        loaded_loan_from_profiles = False
+        if isinstance(raw_loan_profiles, dict) and raw_loan_profiles:
+            order_l = data.get("loan_profile_order")
+            if not isinstance(order_l, list) or not order_l:
+                order_l = list(raw_loan_profiles.keys())
+            loan_profiles: dict[str, dict[str, Any]] = {}
+            for raw_name in order_l:
+                if raw_name not in raw_loan_profiles or not isinstance(raw_loan_profiles[raw_name], dict):
+                    continue
+                blob = raw_loan_profiles[raw_name]
+                try:
+                    pr = float(blob["principal"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if pr <= 0:
+                    continue
+                try:
+                    dp = float(blob.get("down_payment", 0) or 0)
+                except (TypeError, ValueError):
+                    dp = 0.0
+                loan_profiles[raw_name] = {"principal": pr, "down_payment": max(0.0, dp)}
+            clean_order_l: list[str] = []
+            seen_l: set[str] = set()
+            for raw_name in order_l:
+                if raw_name not in loan_profiles:
+                    continue
+                if raw_name not in seen_l:
+                    clean_order_l.append(raw_name)
+                    seen_l.add(raw_name)
+            for n in loan_profiles:
+                if n not in clean_order_l:
+                    clean_order_l.append(n)
+            raw_active_l = data.get("active_loan_profile")
+            if isinstance(raw_active_l, str) and raw_active_l in loan_profiles:
+                active_l = raw_active_l
+            elif clean_order_l:
+                active_l = clean_order_l[0]
+            else:
+                active_l = DEFAULT_PROFILE_NAME
+            if active_l not in loan_profiles and loan_profiles:
+                active_l = next(iter(loan_profiles.keys()))
+            if loan_profiles:
+                self._loan_profiles = loan_profiles
+                self._loan_profile_order = clean_order_l
+                self._active_loan_profile_name = active_l
+                pr0 = float(loan_profiles[active_l]["principal"])
+                self._principal.set(str(int(pr0)) if pr0 == int(pr0) else str(pr0))
+                try:
+                    d0 = float(loan_profiles[active_l].get("down_payment", 0) or 0)
+                except (TypeError, ValueError):
+                    d0 = 0.0
+                d0 = max(0.0, d0)
+                self._down_payment.set(str(int(d0)) if d0 == int(d0) else str(d0))
+                loaded_loan_from_profiles = True
+        if not loaded_loan_from_profiles:
+            try:
+                pr = float(data.get("principal", 300000))
+            except (TypeError, ValueError):
+                pr = 300000.0
+            if pr <= 0:
+                pr = 300000.0
+            try:
+                dp_legacy = float(data.get("down_payment", 0) or 0)
+            except (TypeError, ValueError):
+                dp_legacy = 0.0
+            dp_legacy = max(0.0, dp_legacy)
+            self._loan_profiles = {
+                DEFAULT_PROFILE_NAME: {"principal": pr, "down_payment": dp_legacy},
+            }
+            self._loan_profile_order = [DEFAULT_PROFILE_NAME]
+            self._active_loan_profile_name = DEFAULT_PROFILE_NAME
+            self._principal.set(str(int(pr)) if pr == int(pr) else str(pr))
+            self._down_payment.set(str(int(dp_legacy)) if dp_legacy == int(dp_legacy) else str(dp_legacy))
 
         raw_profiles = data.get("extra_payment_profiles")
         loaded_from_profiles = False
@@ -1114,6 +1354,7 @@ class MortgageApp(tk.Tk):
 
     def _save(self) -> None:
         self._flush_rules_to_profile(self._active_profile_name)
+        self._flush_loan_to_profile(self._active_loan_profile_name)
         parsed = self._parse_loan()
         if parsed:
             principal = parsed[0]
@@ -1121,7 +1362,10 @@ class MortgageApp(tk.Tk):
             try:
                 principal = float(self._principal.get().replace(",", "").strip() or 0)
             except ValueError:
-                principal = 0.0
+                principal = float(
+                    (self._loan_profiles.get(self._active_loan_profile_name) or {}).get("principal", 0.0)
+                )
+        down_save = self._parse_down_payment()
         try:
             rate_pct = float(self._rate.get().strip() or 0)
         except ValueError:
@@ -1146,9 +1390,28 @@ class MortgageApp(tk.Tk):
             "rules": [],
             "apply_extras": True,
         }
+        loan_profiles_out: dict[str, Any] = {}
+        for name in self._loan_profile_order:
+            ent_l = self._loan_profiles.get(name) or {
+                "principal": principal,
+                "down_payment": down_save,
+            }
+            try:
+                pr_l = float(ent_l["principal"])
+            except (KeyError, TypeError, ValueError):
+                pr_l = principal
+            try:
+                dp_l = float(ent_l.get("down_payment", 0) or 0)
+            except (KeyError, TypeError, ValueError):
+                dp_l = down_save
+            loan_profiles_out[name] = {
+                "principal": pr_l,
+                "down_payment": max(0.0, dp_l),
+            }
         save_config_file(
             {
                 "principal": principal,
+                "down_payment": down_save,
                 "annual_rate_pct": rate_pct,
                 "term_years": term_y,
                 "max_housing_dti_pct": dti_save,
@@ -1159,6 +1422,9 @@ class MortgageApp(tk.Tk):
                 "extra_payment_profiles": profiles_out,
                 "extra_profile_order": list(self._profile_order),
                 "active_extra_profile": self._active_profile_name,
+                "loan_profiles": loan_profiles_out,
+                "loan_profile_order": list(self._loan_profile_order),
+                "active_loan_profile": self._active_loan_profile_name,
             }
         )
 

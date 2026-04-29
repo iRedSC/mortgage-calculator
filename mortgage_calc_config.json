@@ -1,25 +1,45 @@
 {
-  "principal": 252000.0,
+  "principal": 580000.0,
+  "down_payment": 116000.0,
   "annual_rate_pct": 6.4,
   "term_years": 30,
-  "max_housing_dti_pct": 50.0,
-  "property_tax_yearly": 3000.0,
-  "insurance_yearly": 1200.0,
+  "max_housing_dti_pct": 33.0,
+  "property_tax_yearly": 8300.0,
+  "insurance_yearly": 4000.0,
   "apply_extra_payments": true,
   "extra_rules": [
     {
       "start": 1,
       "end": null,
-      "amount": 1000.0
+      "amount": 1500.0
     },
     {
       "start": 3,
       "end": null,
-      "amount": 500.0
+      "amount": 1000.0
     }
   ],
   "extra_payment_profiles": {
     "Default": {
+      "rules": [
+        {
+          "start": 1,
+          "end": null,
+          "amount": 1500.0
+        },
+        {
+          "start": 3,
+          "end": null,
+          "amount": 1000.0
+        }
+      ],
+      "apply_extras": true
+    },
+    "1k only": {
+      "rules": [],
+      "apply_extras": true
+    },
+    "250k": {
       "rules": [
         {
           "start": 1,
@@ -29,25 +49,46 @@
         {
           "start": 3,
           "end": null,
-          "amount": 500.0
+          "amount": 1000.0
         }
       ],
       "apply_extras": true
     },
-    "1k only": {
-      "rules": [
-        {
-          "start": 1,
-          "end": null,
-          "amount": 1000.0
-        }
-      ],
+    "Beginning": {
+      "rules": [],
       "apply_extras": true
     }
   },
   "extra_profile_order": [
     "Default",
-    "1k only"
+    "1k only",
+    "250k",
+    "Beginning"
   ],
-  "active_extra_profile": "Default"
+  "active_extra_profile": "Default",
+  "loan_profiles": {
+    "Default": {
+      "principal": 252000.0,
+      "down_payment": 0.0
+    },
+    "189k": {
+      "principal": 189000.0,
+      "down_payment": 7000.0
+    },
+    "9m": {
+      "principal": 9000000.0,
+      "down_payment": 0.0
+    },
+    "580k": {
+      "principal": 580000.0,
+      "down_payment": 116000.0
+    }
+  },
+  "loan_profile_order": [
+    "Default",
+    "189k",
+    "9m",
+    "580k"
+  ],
+  "active_loan_profile": "580k"
 }

@@ -1,0 +1,29 @@
+{
+  "starting_balance": 0.0,
+  "annual_return_pct": 10.0,
+  "horizon_years": 12,
+  "apply_contributions": true,
+  "contribution_rules": [
+    {
+      "start": 1,
+      "end": 30,
+      "amount": 1000.0
+    }
+  ],
+  "contribution_profiles": {
+    "Default": {
+      "rules": [
+        {
+          "start": 1,
+          "end": 30,
+          "amount": 1000.0
+        }
+      ],
+      "apply_contributions": true
+    }
+  },
+  "contribution_profile_order": [
+    "Default"
+  ],
+  "active_contribution_profile": "Default"
+}
